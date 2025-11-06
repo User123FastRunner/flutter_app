@@ -1,0 +1,47 @@
+name: Force Debug APK Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: ✅ Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Setup Java 17 (AGP يحتاجه)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: ✅ Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: ✅ Flutter Pub Get
+        run: flutter pub get
+
+      - name: ⚠️ Relax Gradle checks
+        run: |
+          echo "org.gradle.jvmargs=-Xmx4G" >> android/gradle.properties
+          echo "android.useAndroidX=true" >> android/gradle.properties
+          echo "android.enableJetifier=true" >> android/gradle.properties
+
+      - name: ⚙️ Build Debug APK (skip validations)
+        run: >
+          flutter build apk
+          --debug
+          --no-shrink
+          --no-tree-shake-icons
+          --android-skip-build-dependency-validation
+          --verbose
+
+      - name: 📦 Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
